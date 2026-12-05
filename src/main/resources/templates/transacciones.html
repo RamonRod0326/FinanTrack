@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Pantalla de TRANSACCIONES.
+  Aquí se ve casi todo lo de la materia: lista, pila, burbuja y búsqueda binaria.
+  Los datos los manda TransaccionController.
+  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
+  reales antes de mandar la página al navegador.
+-->
+<head th:replace="~{fragments/plantilla :: head('Transacciones')}"></head>
+<body class="d-flex">
+  <nav th:replace="~{fragments/plantilla :: menu('transacciones')}"></nav>
+
+  <main class="flex-grow-1 p-4">
+    <h2 class="mb-4">Transacciones</h2>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <div class="d-flex flex-wrap gap-4 mb-3 align-items-end">
+      <!-- PILA: el botón se desactiva (th:disabled) si la pila está vacía.
+           Al lado dice cuál se va a recuperar (la que está en el tope). -->
+      <form action="/transacciones/deshacer" method="post">
+        <button class="btn btn-outline-secondary" th:disabled="${!gestor.puedeDeshacer()}">Deshacer eliminación</button>
+        <span class="small text-muted ms-2" th:if="${gestor.puedeDeshacer()}"
+              th:text="'Se recuperará: ' + ${gestor.verTopePila().descripcion}"></span>
+        <span class="small text-muted ms-2" th:unless="${gestor.puedeDeshacer()}">No hay eliminaciones para deshacer.</span>
+      </form>
+
+      <!-- ORDENAR: son links normales que agregan ?orden=... a la dirección.
+           Con ?orden=monto el controller usa la burbuja. -->
+      <div>
+        <span class="small text-muted d-block">Ordenar por</span>
+        <a href="/transacciones?orden=recientes" class="btn btn-sm"
+           th:classappend="${orden == 'recientes'} ? 'btn-primary' : 'btn-outline-primary'">Más recientes</a>
+        <a href="/transacciones?orden=monto" class="btn btn-sm"
+           th:classappend="${orden == 'monto'} ? 'btn-primary' : 'btn-outline-primary'">Monto (menor a mayor)</a>
+      </div>
+
+      <!-- BUSCAR: formulario GET, o sea que el monto viaja en la dirección
+           (/transacciones?monto=300) y el controller usa la búsqueda binaria. -->
+      <form action="/transacciones" method="get" class="d-flex gap-2 align-items-end">
+        <div>
+          <span class="small text-muted d-block">Buscar por monto</span>
+          <input name="monto" type="number" step="0.01" min="0" class="form-control form-control-sm" placeholder="Ej. 300" required>
+        </div>
+        <button class="btn btn-sm btn-primary">Buscar</button>
+      </form>
+    </div>
+
+    <!-- resultado de la búsqueda: azul si la encontró, gris si no -->
+    <div th:if="${montoBuscado != null}" class="alert"
+         th:classappend="${encontrada != null} ? 'alert-info' : 'alert-secondary'">
+      <span th:if="${encontrada != null}"
+            th:text="'Encontrada con búsqueda binaria: ' + ${encontrada.descripcion} + ' (' + ${encontrada.fecha} + ')'"></span>
+      <span th:if="${encontrada == null}" th:text="'No hay ninguna transacción de $' + ${montoBuscado}"></span>
+    </div>
+
+    <table class="table bg-white align-middle">
+      <thead>
+        <tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Cuenta</th><th class="text-end">Monto</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="t : ${transacciones}">
+          <td th:text="${t.fecha}"></td>
+          <td th:text="${t.descripcion}"></td>
+          <!-- las transferencias no tienen categoría, por eso el if -->
+          <td th:text="${t.categoria != null} ? ${t.categoria.nombre} : 'Transferencia'"></td>
+          <td th:text="${t.cuentaDestino != null} ? ${t.cuenta.nombre} + ' → ' + ${t.cuentaDestino.nombre} : ${t.cuenta.nombre}"></td>
+          <td class="text-end"
+              th:classappend="${t.tipo == 'ingreso'} ? 'text-success' : (${t.tipo == 'gasto'} ? 'text-danger' : 'text-primary')"
+              th:text="(${t.tipo == 'ingreso'} ? '+' : (${t.tipo == 'gasto'} ? '-' : '')) + '$' + ${#numbers.formatDecimal(t.monto, 1, 'COMMA', 2, 'POINT')}"></td>
+          <td>
+            <!-- cada fila tiene su propio form con el id escondido -->
+            <form action="/transacciones/eliminar" method="post">
+              <input type="hidden" name="id" th:value="${t.id}">
+              <button class="btn btn-sm btn-outline-danger">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

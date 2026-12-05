@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Pantalla de CATEGORÍAS.
+  Lista de categorías (predefinidas y las que agregó el usuario) y formulario para agregar.
+  Los datos los manda CategoriaController.
+  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
+  reales antes de mandar la página al navegador.
+-->
+<head th:replace="~{fragments/plantilla :: head('Categorías')}"></head>
+<body class="d-flex">
+  <nav th:replace="~{fragments/plantilla :: menu('categorias')}"></nav>
+
+  <main class="flex-grow-1 p-4">
+    <h2 class="mb-4">Categorías</h2>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <table class="table bg-white">
+          <thead><tr><th>Nombre</th><th>Tipo</th></tr></thead>
+          <tbody>
+            <tr th:each="c : ${categorias}">
+              <td th:text="${c.nombre}"></td>
+              <!-- etiqueta gris o azul según el campo predefinida -->
+              <td>
+                <span th:if="${c.predefinida}" class="badge bg-secondary">Predefinida</span>
+                <span th:unless="${c.predefinida}" class="badge bg-primary">Personalizada</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="col-lg-5">
+        <form action="/categorias" method="post" class="card p-3">
+          <label class="form-label">Nueva categoría</label>
+          <input name="nombre" class="form-control mb-3" placeholder="Ej. Mascotas" required>
+          <button class="btn btn-primary">Agregar</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

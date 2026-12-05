@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Pedazos que se repiten en todas las páginas (el <head>, el menú y los mensajes).
+  Así si cambiamos el menú, lo cambiamos sólo aquí y no en 9 archivos.
+  Cada página los "jala" con th:replace="~{fragments/plantilla :: nombre}".
+-->
+
+<!-- head: recibe el título de la pestaña y carga Bootstrap y nuestro css -->
+<head th:fragment="head(titulo)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${titulo} + ' | FinanTrack'">FinanTrack</title>
+  <!-- Bootstrap viene en el pom como dependencia, por eso funciona sin internet -->
+  <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body>
+  <!-- Menú de la izquierda. Le pasamos "activo" con el nombre de la página
+       en la que estamos, y th:classappend le pone la clase "activo" a ese link
+       para que se vea pintado de azul. -->
+  <nav th:fragment="menu(activo)" class="menu p-3 flex-shrink-0">
+    <h4 class="text-white mb-3">FinanTrack</h4>
+    <a href="/dashboard"           th:classappend="${activo == 'dashboard'} ? 'activo'">Inicio</a>
+    <a href="/cuentas"             th:classappend="${activo == 'cuentas'} ? 'activo'">Cuentas</a>
+    <a href="/transacciones"       th:classappend="${activo == 'transacciones'} ? 'activo'">Transacciones</a>
+    <a href="/transacciones/nueva" th:classappend="${activo == 'nueva'} ? 'activo'">Nuevo ingreso / gasto</a>
+    <a href="/transferencias"      th:classappend="${activo == 'transferencias'} ? 'activo'">Transferencias</a>
+    <a href="/categorias"          th:classappend="${activo == 'categorias'} ? 'activo'">Categorías</a>
+    <a href="/presupuestos"        th:classappend="${activo == 'presupuestos'} ? 'activo'">Presupuestos</a>
+    <a href="/metas"               th:classappend="${activo == 'metas'} ? 'activo'">Metas de ahorro</a>
+    <a href="/estructuras"         th:classappend="${activo == 'estructuras'} ? 'activo'">Estructuras de datos</a>
+  </nav>
+
+  <!-- Mensajes verde (mensaje) o rojo (error). Los mandan los controllers con
+       addFlashAttribute. th:if hace que sólo se muestren si existen. -->
+  <div th:fragment="mensajes">
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+  </div>
+</body>
+</html>

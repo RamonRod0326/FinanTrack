@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Formulario de NUEVO INGRESO / GASTO.
+  Al darle Guardar se manda por POST a /transacciones/nueva.
+  Los datos los manda TransaccionController.
+  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
+  reales antes de mandar la página al navegador.
+-->
+<head th:replace="~{fragments/plantilla :: head('Nueva transacción')}"></head>
+<body class="d-flex">
+  <nav th:replace="~{fragments/plantilla :: menu('nueva')}"></nav>
+
+  <main class="flex-grow-1 p-4">
+    <h2 class="mb-4">Nuevo ingreso o gasto</h2>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <!-- Cada "name" llega como @RequestParam a TransaccionController.registrar.
+         En los select el value es el id; el controller busca el objeto con ese id. -->
+    <form action="/transacciones/nueva" method="post" class="card p-3" style="max-width: 460px">
+      <label class="form-label">Tipo</label>
+      <select name="tipo" class="form-select mb-3">
+        <option value="gasto">Gasto</option>
+        <option value="ingreso">Ingreso</option>
+      </select>
+      <label class="form-label">Descripción</label>
+      <input name="descripcion" class="form-control mb-3" placeholder="Ej. Comida en la cafetería" required>
+      <label class="form-label">Categoría</label>
+      <select name="idCategoria" class="form-select mb-3">
+        <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"></option>
+      </select>
+      <label class="form-label">Cuenta</label>
+      <select name="idCuenta" class="form-select mb-3">
+        <option th:each="c : ${cuentas}" th:value="${c.id}" th:text="${c.nombre}"></option>
+      </select>
+      <label class="form-label">Monto (MXN)</label>
+      <input name="monto" type="number" min="0.01" step="0.01" class="form-control mb-3" required>
+      <label class="form-label">Fecha</label>
+      <!-- th:value pone la fecha de hoy para que no tengan que escribirla -->
+      <input name="fecha" type="date" class="form-control mb-3" th:value="${hoy}" required>
+      <div>
+        <button class="btn btn-primary">Guardar</button>
+        <a class="btn btn-outline-secondary" href="/transacciones">Cancelar</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

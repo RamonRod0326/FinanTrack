@@ -1,0 +1,16 @@
+/* Casi todo el diseño lo hace Bootstrap con sus clases (btn, card, table...).
+   Aquí sólo va lo que Bootstrap no trae: los colores de FinanTrack y el menú. */
+body { background: #f4f6fb; }
+
+/* Menú de la izquierda (azul marino) */
+.menu { width: 230px; min-height: 100vh; background: #1b2f55; }
+.menu a { color: #cfd8ea; text-decoration: none; display: block; padding: 9px 12px; border-radius: 6px; }
+.menu a:hover { background: #26407a; }
+.menu a.activo { background: #2f6fd6; color: #fff; }   /* la página en la que estás */
+
+/* Dibujitos de la página de Estructuras */
+.nodo { background: #fff; border: 2px solid #2f6fd6; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.nodo.tope { border-color: #c62828; }     /* tope de la pila en rojo */
+.nodo.frente { border-color: #13804a; }   /* frente de la cola en verde */
+.flecha { font-size: 20px; color: #2f6fd6; }
+.etiqueta { font-family: monospace; background: #1b2f55; color: #fff; padding: 3px 8px; border-radius: 4px; }  /* "cabeza" y "null" */

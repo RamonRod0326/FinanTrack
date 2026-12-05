@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Pantalla de ESTRUCTURAS.
+  Dibuja cómo están la lista, la pila y la cola en este momento. Sirve para la presentación.
+  Los datos los manda EstructurasController.
+  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
+  reales antes de mandar la página al navegador.
+-->
+<head th:replace="~{fragments/plantilla :: head('Estructuras de datos')}"></head>
+<body class="d-flex">
+  <nav th:replace="~{fragments/plantilla :: menu('estructuras')}"></nav>
+
+  <main class="flex-grow-1 p-4">
+    <h2 class="mb-4">Estructuras de datos (en este momento)</h2>
+
+    <!-- 1. LISTA ENLAZADA: cabeza -> nodo -> nodo -> ... -> null.
+         th:block es un "contenedor invisible", sirve para repetir la flecha y el nodo juntos -->
+    <h5>1. Lista enlazada de transacciones (<span th:text="${lista.length}"></span> nodos)</h5>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+      <span class="etiqueta">cabeza</span>
+      <th:block th:each="t : ${lista}">
+        <span class="flecha">→</span>
+        <div class="nodo"><b th:text="'#' + ${t.id} + ' ' + ${t.descripcion}"></b><br>
+          <small th:text="'$' + ${#numbers.formatDecimal(t.monto, 1, 'COMMA', 2, 'POINT')}"></small></div>
+      </th:block>
+      <span class="flecha">→</span><span class="etiqueta">null</span>
+    </div>
+
+    <div class="row g-4">
+      <!-- 2. PILA: el primero del arreglo es el tope (i.first), lo marcamos en rojo -->
+      <div class="col-md-6">
+        <h5>2. Pila de eliminadas (<span th:text="${pila.length}"></span> elementos)</h5>
+        <p class="small text-muted">LIFO: la última que se eliminó es la primera que se recupera.</p>
+        <div class="d-flex flex-column gap-2" style="max-width: 320px">
+          <div th:each="t, i : ${pila}" class="nodo" th:classappend="${i.first} ? 'tope'">
+            <b th:text="(${i.first} ? 'TOPE → ' : '') + '#' + ${t.id} + ' ' + ${t.descripcion}"></b>
+          </div>
+          <p th:if="${pila.length == 0}" class="text-muted">La pila está vacía.</p>
+        </div>
+      </div>
+
+      <!-- 3. COLA: el primero es el frente (el siguiente en atenderse), va en verde -->
+      <div class="col-md-6">
+        <h5>3. Cola de alertas (<span th:text="${cola.length}"></span> elementos)</h5>
+        <p class="small text-muted">FIFO: la primera alerta que llegó es la primera que se atiende.</p>
+        <div class="d-flex flex-column gap-2">
+          <div th:each="a, i : ${cola}" class="nodo" th:classappend="${i.first} ? 'frente'">
+            <b th:text="(${i.first} ? 'FRENTE → ' : '') + ${a}"></b>
+          </div>
+          <p th:if="${cola.length == 0}" class="text-muted">La cola está vacía.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Pantalla de METAS DE AHORRO.
+  Una tarjeta por meta con su avance y un mini formulario para abonar.
+  Los datos los manda MetaAhorroController.
+  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
+  reales antes de mandar la página al navegador.
+-->
+<head th:replace="~{fragments/plantilla :: head('Metas de ahorro')}"></head>
+<body class="d-flex">
+  <nav th:replace="~{fragments/plantilla :: menu('metas')}"></nav>
+
+  <main class="flex-grow-1 p-4">
+    <h2 class="mb-4">Metas de ahorro</h2>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-6" th:each="m : ${metas}">
+        <div class="card p-3">
+          <h5 th:text="${m.nombre}"></h5>
+          <p class="mb-2 text-muted"
+             th:text="'$' + ${#numbers.formatDecimal(m.montoAcumulado, 1, 'COMMA', 2, 'POINT')} + ' de $' + ${#numbers.formatDecimal(m.montoObjetivo, 1, 'COMMA', 2, 'POINT')} + (${m.fechaLimite != null} ? ' · antes del ' + ${m.fechaLimite} : '')"></p>
+          <div class="progress mb-3" role="progressbar">
+            <div class="progress-bar bg-success" th:style="'width: ' + ${m.porcentaje()} + '%'" th:text="${m.porcentaje()} + ' %'"></div>
+          </div>
+          <!-- el id de la meta va escondido para saber a cuál abonarle -->
+          <form action="/metas/abonar" method="post" class="d-flex gap-2">
+            <input type="hidden" name="idMeta" th:value="${m.id}">
+            <input name="monto" type="number" min="0.01" step="0.01" class="form-control" placeholder="Abonar $" required>
+            <button class="btn btn-outline-success">Abonar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <h5>Nueva meta</h5>
+    <form action="/metas" method="post" class="card p-3" style="max-width: 420px">
+      <label class="form-label">Nombre</label>
+      <input name="nombre" class="form-control mb-3" placeholder="Ej. Laptop nueva" required>
+      <label class="form-label">Monto objetivo (MXN)</label>
+      <input name="objetivo" type="number" min="0.01" step="0.01" class="form-control mb-3" required>
+      <label class="form-label">Fecha límite</label>
+      <input name="fechaLimite" type="date" class="form-control mb-3">
+      <button class="btn btn-primary">Crear meta</button>
+    </form>
+  </main>
+</body>
+</html>

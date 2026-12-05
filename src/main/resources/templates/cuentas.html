@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Pantalla de CUENTAS.
+  Arriba la tabla de cuentas con su saldo; abajo el formulario para crear otra.
+  Los datos los manda CuentaController.
+  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
+  reales antes de mandar la página al navegador.
+-->
+<head th:replace="~{fragments/plantilla :: head('Cuentas')}"></head>
+<body class="d-flex">
+  <nav th:replace="~{fragments/plantilla :: menu('cuentas')}"></nav>
+
+  <main class="flex-grow-1 p-4">
+    <h2 class="mb-4">Cuentas</h2>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <table class="table bg-white">
+      <thead><tr><th>Nombre</th><th>Tipo</th><th class="text-end">Saldo inicial</th><th class="text-end">Saldo actual</th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${cuentas}">
+          <td th:text="${c.nombre}"></td>
+          <td th:text="${c.tipo}"></td>
+          <td class="text-end" th:text="'$' + ${#numbers.formatDecimal(c.saldoInicial, 1, 'COMMA', 2, 'POINT')}"></td>
+          <!-- el saldo actual lo calcula el TAD recorriendo la lista -->
+          <td class="text-end fw-bold" th:text="'$' + ${#numbers.formatDecimal(gestor.saldoDeCuenta(c), 1, 'COMMA', 2, 'POINT')}"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Formulario: al darle Guardar se va por POST a /cuentas.
+         Cada "name" tiene que llamarse igual que el @RequestParam del controller. -->
+    <h5 class="mt-4">Nueva cuenta</h5>
+    <form action="/cuentas" method="post" class="card p-3" style="max-width: 420px">
+      <label class="form-label">Nombre</label>
+      <input name="nombre" class="form-control mb-3" placeholder="Ej. Tarjeta Nu" required>
+      <label class="form-label">Tipo</label>
+      <select name="tipo" class="form-select mb-3">
+        <option>Efectivo</option>
+        <option>Débito</option>
+        <option>Crédito</option>
+        <option>Ahorro</option>
+      </select>
+      <label class="form-label">Saldo inicial</label>
+      <input name="saldoInicial" type="number" min="0" step="0.01" class="form-control mb-3" value="0">
+      <button class="btn btn-primary">Guardar cuenta</button>
+    </form>
+  </main>
+</body>
+</html>
