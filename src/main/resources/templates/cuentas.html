@@ -4,8 +4,6 @@
   Pantalla de CUENTAS.
   Arriba la tabla de cuentas con su saldo; abajo el formulario para crear otra.
   Los datos los manda CuentaController.
-  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
-  reales antes de mandar la página al navegador.
 -->
 <head th:replace="~{fragments/plantilla :: head('Cuentas')}"></head>
 <body class="d-flex">
@@ -22,29 +20,33 @@
           <td th:text="${c.nombre}"></td>
           <td th:text="${c.tipo}"></td>
           <td class="text-end" th:text="'$' + ${#numbers.formatDecimal(c.saldoInicial, 1, 'COMMA', 2, 'POINT')}"></td>
-          <!-- el saldo actual lo calcula el TAD recorriendo la lista -->
           <td class="text-end fw-bold" th:text="'$' + ${#numbers.formatDecimal(gestor.saldoDeCuenta(c), 1, 'COMMA', 2, 'POINT')}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(cuentas)}">
+          <td colspan="4" class="text-center text-muted py-3">Aún no tienes cuentas registradas.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- Formulario: al darle Guardar se va por POST a /cuentas.
-         Cada "name" tiene que llamarse igual que el @RequestParam del controller. -->
+    <!-- Cada "name" tiene que llamarse igual que el @RequestParam del controller.
+         minlength / maxlength / min / max hacen que el navegador avise antes de enviar;
+         Java vuelve a revisar todo por si acaso. -->
     <h5 class="mt-4">Nueva cuenta</h5>
     <form action="/cuentas" method="post" class="card p-3" style="max-width: 420px">
-      <label class="form-label">Nombre</label>
-      <input name="nombre" class="form-control mb-3" placeholder="Ej. Tarjeta Nu" required>
-      <label class="form-label">Tipo</label>
-      <select name="tipo" class="form-select mb-3">
-        <option>Efectivo</option>
-        <option>Débito</option>
-        <option>Crédito</option>
-        <option>Ahorro</option>
+      <label class="form-label" for="nombre">Nombre</label>
+      <input id="nombre" name="nombre" class="form-control" placeholder="Ej. Tarjeta Nu"
+             th:minlength="${lim.minTexto}" th:maxlength="${lim.nombreCuenta}" required>
+      <div class="form-text mb-3" th:text="'De ' + ${lim.minTexto} + ' a ' + ${lim.nombreCuenta} + ' caracteres.'"></div>
+      <label class="form-label" for="tipo">Tipo</label>
+      <select id="tipo" name="tipo" class="form-select mb-3">
+        <option th:each="t : ${tipos}" th:value="${t}" th:text="${t}"></option>
       </select>
-      <label class="form-label">Saldo inicial</label>
-      <input name="saldoInicial" type="number" min="0" step="0.01" class="form-control mb-3" value="0">
+      <label class="form-label" for="saldoInicial">Saldo inicial</label>
+      <input id="saldoInicial" name="saldoInicial" type="number" min="0" th:max="${montoMax}" data-dinero step="0.01"
+             class="form-control mb-3" value="0" required>
       <button class="btn btn-primary">Guardar cuenta</button>
     </form>
   </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
 </body>
 </html>

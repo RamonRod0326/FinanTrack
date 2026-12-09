@@ -1,6 +1,8 @@
 package mx.edu.utez.finantrack.controller;
 
 import mx.edu.utez.finantrack.model.Cuenta;
+import mx.edu.utez.finantrack.model.Usuario;
+import mx.edu.utez.finantrack.seguridad.SesionInterceptor;
 import mx.edu.utez.finantrack.service.CuentaService;
 import mx.edu.utez.finantrack.service.TransaccionService;
 import mx.edu.utez.finantrack.tad.GestorFinanzas;
@@ -8,6 +10,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -25,19 +29,14 @@ public class DashboardController {
         this.transaccionService = transaccionService;
     }
 
-    // Si entran a http://localhost:8080 a secas, los mandamos al Inicio
-    @GetMapping("/")
-    public String raiz() {
-        return "redirect:/dashboard";
-    }
-
-    // @GetMapping = cuando el navegador pide /dashboard se ejecuta este método
+    // @GetMapping = cuando el navegador pide /dashboard se ejecuta este método.
+    // @RequestAttribute = el usuario que inició sesión (lo deja el SesionInterceptor)
     @GetMapping("/dashboard")
-    public String dashboard(Model model) {
-        GestorFinanzas gestor = transaccionService.getGestor();
+    public String dashboard(@RequestAttribute(SesionInterceptor.USUARIO_ACTUAL) Usuario usuario, Model model) {
+        GestorFinanzas gestor = transaccionService.getGestor(usuario);
 
         // el saldo total es la suma del saldo de todas las cuentas
-        List<Cuenta> cuentas = cuentaService.listar();
+        List<Cuenta> cuentas = cuentaService.listar(usuario);
         double saldoTotal = 0;
         for (Cuenta cuenta : cuentas) {
             saldoTotal = saldoTotal + gestor.saldoDeCuenta(cuenta);
@@ -57,8 +56,12 @@ public class DashboardController {
 
     // Botón "Marcar como vista": saca la alerta del frente de la cola
     @PostMapping("/alertas/atender")
-    public String atenderAlerta() {
-        transaccionService.getGestor().atenderAlerta();
+    public String atenderAlerta(@RequestAttribute(SesionInterceptor.USUARIO_ACTUAL) Usuario usuario,
+                                RedirectAttributes redirect) {
+        String atendida = transaccionService.getGestor(usuario).atenderAlerta();
+        if (atendida != null) {
+            redirect.addFlashAttribute("mensaje", "Alerta marcada como vista.");
+        }
         // redirect = que el navegador vuelva a pedir el Inicio ya actualizado
         return "redirect:/dashboard";
     }

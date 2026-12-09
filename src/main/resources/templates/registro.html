@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- Pantalla de CREAR CUENTA (pública). Los datos van a LoginController.registrar. -->
+<head th:replace="~{fragments/plantilla :: head('Crear cuenta')}"></head>
+<body class="acceso">
+  <main class="card p-4 shadow-sm" style="width: 100%; max-width: 440px">
+    <h3 class="text-center mb-1">Crear cuenta</h3>
+    <p class="text-center text-muted mb-4">Registra tus datos para empezar</p>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <!-- minlength / maxlength / pattern hacen que el navegador avise antes de enviar.
+         Java vuelve a revisar todo en Validaciones por si alguien se lo salta. -->
+    <form action="/registro" method="post">
+      <label class="form-label" for="nombre">Nombre completo</label>
+      <input id="nombre" name="nombre" class="form-control" th:value="${nombre}" data-solo-letras
+             th:minlength="${lim.minTexto}" th:maxlength="${lim.nombreCompleto}"
+             pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Sólo letras y espacios" required>
+      <div class="form-text mb-3" th:text="'Sólo letras, máximo ' + ${lim.nombreCompleto} + ' caracteres.'"></div>
+
+      <label class="form-label" for="correo">Correo electrónico</label>
+      <input id="correo" name="correo" type="email" class="form-control mb-3" th:value="${correo}"
+             th:maxlength="${lim.correo}" placeholder="nombre@correo.com" required>
+
+      <label class="form-label" for="contrasena">Contraseña</label>
+      <input id="contrasena" name="contrasena" type="password" class="form-control"
+             th:minlength="${lim.minContrasena}" th:maxlength="${lim.maxContrasena}"
+             pattern="(?=.*[A-Za-z])(?=.*\d)\S+" title="Al menos una letra y un número, sin espacios" required>
+      <div class="form-text mb-3"
+           th:text="'De ' + ${lim.minContrasena} + ' a ' + ${lim.maxContrasena} + ' caracteres, con al menos una letra y un número.'"></div>
+
+      <label class="form-label" for="confirmacion">Confirmar contraseña</label>
+      <input id="confirmacion" name="confirmacion" type="password" class="form-control mb-3"
+             th:maxlength="${lim.maxContrasena}" required>
+
+      <label class="form-label" for="moneda">Moneda principal</label>
+      <select id="moneda" name="moneda" class="form-select mb-4">
+        <option th:each="m : ${monedas}" th:value="${m}" th:text="${m}"></option>
+      </select>
+
+      <button class="btn btn-primary w-100">Crear cuenta</button>
+    </form>
+    <p class="text-center mt-3 mb-0">¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
+  </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
+</body>
+</html>

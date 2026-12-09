@@ -4,10 +4,9 @@
   Formulario de NUEVO INGRESO / GASTO.
   Al darle Guardar se manda por POST a /transacciones/nueva.
   Los datos los manda TransaccionController.
-  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
-  reales antes de mandar la página al navegador.
+  Si hubo un error, "anterior" trae lo que el usuario ya había escrito.
 -->
-<head th:replace="~{fragments/plantilla :: head('Nueva transacción')}"></head>
+<head th:replace="~{fragments/plantilla :: head('Nuevo movimiento')}"></head>
 <body class="d-flex">
   <nav th:replace="~{fragments/plantilla :: menu('nueva')}"></nav>
 
@@ -15,34 +14,81 @@
     <h2 class="mb-4">Nuevo ingreso o gasto</h2>
     <div th:replace="~{fragments/plantilla :: mensajes}"></div>
 
-    <!-- Cada "name" llega como @RequestParam a TransaccionController.registrar.
-         En los select el value es el id; el controller busca el objeto con ese id. -->
-    <form action="/transacciones/nueva" method="post" class="card p-3" style="max-width: 460px">
-      <label class="form-label">Tipo</label>
-      <select name="tipo" class="form-select mb-3">
-        <option value="gasto">Gasto</option>
-        <option value="ingreso">Ingreso</option>
+    <div th:if="${#lists.isEmpty(cuentas)}" class="alert alert-info">
+      Primero necesitas <a href="/cuentas">crear una cuenta</a> para poder registrar movimientos.
+    </div>
+
+    <form th:unless="${#lists.isEmpty(cuentas)}" action="/transacciones/nueva" method="post"
+          class="card p-3" style="max-width: 460px">
+      <label class="form-label" for="tipo">Tipo</label>
+      <select id="tipo" name="tipo" class="form-select mb-3">
+        <option value="gasto" th:selected="${anterior != null and anterior.tipo == 'gasto'}">Gasto</option>
+        <option value="ingreso" th:selected="${anterior != null and anterior.tipo == 'ingreso'}">Ingreso</option>
       </select>
-      <label class="form-label">Descripción</label>
-      <input name="descripcion" class="form-control mb-3" placeholder="Ej. Comida en la cafetería" required>
-      <label class="form-label">Categoría</label>
-      <select name="idCategoria" class="form-select mb-3">
-        <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"></option>
+
+      <label class="form-label" for="descripcion">Descripción</label>
+      <input id="descripcion" name="descripcion" class="form-control" placeholder="Ej. Comida en la cafetería"
+             th:value="${anterior != null} ? ${anterior.descripcion}"
+             th:minlength="${lim.minTexto}" th:maxlength="${lim.descripcion}" required>
+      <div class="form-text mb-3" th:text="'De ' + ${lim.minTexto} + ' a ' + ${lim.descripcion} + ' caracteres.'"></div>
+
+      <!-- las categorías se separan en gasto e ingreso; el script de abajo
+           sólo deja elegir las que corresponden al tipo seleccionado -->
+      <label class="form-label" for="idCategoria">Categoría</label>
+      <select id="idCategoria" name="idCategoria" class="form-select mb-3" required>
+        <optgroup label="Gastos" data-tipo="gasto">
+          <option th:each="c : ${categoriasGasto}" th:value="${c.id}" th:text="${c.nombre}"
+                  th:selected="${anterior != null and anterior.idCategoria == c.id}"></option>
+        </optgroup>
+        <optgroup label="Ingresos" data-tipo="ingreso">
+          <option th:each="c : ${categoriasIngreso}" th:value="${c.id}" th:text="${c.nombre}"
+                  th:selected="${anterior != null and anterior.idCategoria == c.id}"></option>
+        </optgroup>
       </select>
-      <label class="form-label">Cuenta</label>
-      <select name="idCuenta" class="form-select mb-3">
-        <option th:each="c : ${cuentas}" th:value="${c.id}" th:text="${c.nombre}"></option>
+
+      <label class="form-label" for="idCuenta">Cuenta</label>
+      <select id="idCuenta" name="idCuenta" class="form-select mb-3" required>
+        <option th:each="c : ${cuentas}" th:value="${c.id}"
+                th:text="${c.nombre} + ' (disponible $' + ${#numbers.formatDecimal(gestor.saldoDeCuenta(c), 1, 'COMMA', 2, 'POINT')} + ')'"
+                th:selected="${anterior != null and anterior.idCuenta == c.id}"></option>
       </select>
-      <label class="form-label">Monto (MXN)</label>
-      <input name="monto" type="number" min="0.01" step="0.01" class="form-control mb-3" required>
-      <label class="form-label">Fecha</label>
-      <!-- th:value pone la fecha de hoy para que no tengan que escribirla -->
-      <input name="fecha" type="date" class="form-control mb-3" th:value="${hoy}" required>
+
+      <label class="form-label" for="monto">Monto</label>
+      <input id="monto" name="monto" type="number" min="0.01" th:max="${montoMax}" data-dinero step="0.01" class="form-control mb-3"
+             th:value="${anterior != null} ? ${anterior.monto}" required>
+
+      <label class="form-label" for="fecha">Fecha</label>
+      <input id="fecha" name="fecha" type="date" class="form-control mb-3" min="2000-01-01" th:max="${hoy}"
+             th:value="${anterior != null and anterior.fecha != null} ? ${anterior.fecha} : ${hoy}" required>
       <div>
         <button class="btn btn-primary">Guardar</button>
         <a class="btn btn-outline-secondary" href="/transacciones">Cancelar</a>
       </div>
     </form>
   </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
+  <script>
+    // Deja elegir sólo las categorías del tipo seleccionado (gasto o ingreso)
+    (function () {
+      var tipo = document.getElementById('tipo');
+      var categoria = document.getElementById('idCategoria');
+      if (!tipo || !categoria) { return; }
+      function filtrar() {
+        var grupos = categoria.querySelectorAll('optgroup');
+        grupos.forEach(function (g) {
+          var visible = g.dataset.tipo === tipo.value;
+          g.hidden = !visible;
+          g.disabled = !visible;
+        });
+        var elegida = categoria.options[categoria.selectedIndex];
+        if (!elegida || elegida.parentElement.disabled) {
+          var primera = categoria.querySelector('optgroup[data-tipo="' + tipo.value + '"] option');
+          if (primera) { primera.selected = true; }
+        }
+      }
+      tipo.addEventListener('change', filtrar);
+      filtrar();
+    })();
+  </script>
 </body>
 </html>

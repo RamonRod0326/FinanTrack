@@ -4,35 +4,33 @@
   Pantalla de INICIO (resumen).
   Muestra saldo total, ingresos, gastos, la alerta que va al frente de la cola y las cuentas.
   Los datos los manda DashboardController.
-  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
-  reales antes de mandar la página al navegador.
 -->
 <head th:replace="~{fragments/plantilla :: head('Inicio')}"></head>
 <body class="d-flex">
   <nav th:replace="~{fragments/plantilla :: menu('dashboard')}"></nav>
 
   <main class="flex-grow-1 p-4">
-    <h2 class="mb-4">Resumen</h2>
+    <h2 class="mb-1">Resumen</h2>
+    <p class="text-muted mb-4" th:text="'Hola, ' + ${usuarioActual.nombreCompleto} + '. Montos en ' + ${usuarioActual.monedaPreferida} + '.'"></p>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
 
-    <!-- Las 3 tarjetas de arriba. Las cuentas las hace Java (TAD), aquí sólo se muestran.
-         #numbers.formatDecimal le pone comas y 2 decimales: 6151 -> 6,151.00 -->
+    <!-- #numbers.formatDecimal le pone comas y 2 decimales: 6151 -> 6,151.00 -->
     <div class="row g-3 mb-4">
       <div class="col-md-4"><div class="card p-3">
         <span class="text-muted">Saldo total</span>
         <strong class="fs-3" th:text="'$' + ${#numbers.formatDecimal(saldoTotal, 1, 'COMMA', 2, 'POINT')}"></strong>
       </div></div>
       <div class="col-md-4"><div class="card p-3">
-        <span class="text-muted">Ingresos</span>
+        <span class="text-muted">Ingresos totales</span>
         <strong class="fs-3 text-success" th:text="'$' + ${#numbers.formatDecimal(ingresos, 1, 'COMMA', 2, 'POINT')}"></strong>
       </div></div>
       <div class="col-md-4"><div class="card p-3">
-        <span class="text-muted">Gastos</span>
+        <span class="text-muted">Gastos totales</span>
         <strong class="fs-3 text-danger" th:text="'$' + ${#numbers.formatDecimal(gastos, 1, 'COMMA', 2, 'POINT')}"></strong>
       </div></div>
     </div>
 
-    <!-- COLA de alertas: sólo se ve la del frente. Al darle "Marcar como vista"
-         se manda un POST a /alertas/atender y se desencola. -->
+    <!-- Alertas de presupuesto: se muestra la más antigua; al marcarla como vista sigue la próxima -->
     <div class="card p-3 mb-4">
       <h5>Alertas de presupuesto <span class="badge bg-secondary" th:text="${gestor.totalAlertas()}"></span></h5>
       <div th:if="${gestor.verAlerta() != null}" class="d-flex align-items-center gap-3">
@@ -44,7 +42,6 @@
       <p th:if="${gestor.verAlerta() == null}" class="text-muted mb-0">No hay alertas pendientes.</p>
     </div>
 
-    <!-- th:each repite la fila <tr> por cada cuenta (como un for) -->
     <h5>Mis cuentas</h5>
     <table class="table bg-white">
       <thead><tr><th>Cuenta</th><th>Tipo</th><th class="text-end">Saldo</th></tr></thead>
@@ -54,11 +51,17 @@
           <td th:text="${c.tipo}"></td>
           <td class="text-end" th:text="'$' + ${#numbers.formatDecimal(gestor.saldoDeCuenta(c), 1, 'COMMA', 2, 'POINT')}"></td>
         </tr>
+        <tr th:if="${#lists.isEmpty(cuentas)}">
+          <td colspan="3" class="text-center text-muted py-3">
+            Aún no tienes cuentas. <a href="/cuentas">Crea la primera</a> para empezar a registrar movimientos.
+          </td>
+        </tr>
       </tbody>
     </table>
 
     <a class="btn btn-primary" href="/transacciones/nueva">+ Registrar ingreso o gasto</a>
     <a class="btn btn-outline-primary" href="/transferencias">Transferir entre cuentas</a>
   </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
 </body>
 </html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- Pantalla de INICIAR SESIÓN (pública). Los datos van a LoginController. -->
+<head th:replace="~{fragments/plantilla :: head('Iniciar sesión')}"></head>
+<body class="acceso">
+  <main class="card p-4 shadow-sm" style="width: 100%; max-width: 400px">
+    <h3 class="text-center mb-1">FinanTrack</h3>
+    <p class="text-center text-muted mb-4">Inicia sesión para administrar tus finanzas</p>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <form action="/login" method="post">
+      <label class="form-label" for="correo">Correo electrónico</label>
+      <input id="correo" name="correo" type="email" class="form-control mb-3" th:value="${correo}"
+             th:maxlength="${lim.correo}" placeholder="nombre@correo.com" required autofocus>
+      <label class="form-label" for="contrasena">Contraseña</label>
+      <input id="contrasena" name="contrasena" type="password" class="form-control mb-4"
+             th:maxlength="${lim.maxContrasena}" required>
+      <button class="btn btn-primary w-100">Iniciar sesión</button>
+    </form>
+    <p class="text-center mt-3 mb-0">¿No tienes cuenta? <a href="/registro">Regístrate</a></p>
+  </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
+</body>
+</html>

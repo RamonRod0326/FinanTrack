@@ -1,23 +1,20 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <!--
-  Pantalla de TRANSACCIONES.
-  Aquí se ve casi todo lo de la materia: lista, pila, burbuja y búsqueda binaria.
+  Pantalla de MOVIMIENTOS.
+  Lista de transacciones, deshacer eliminación, ordenar y buscar por monto.
   Los datos los manda TransaccionController.
-  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
-  reales antes de mandar la página al navegador.
 -->
-<head th:replace="~{fragments/plantilla :: head('Transacciones')}"></head>
+<head th:replace="~{fragments/plantilla :: head('Movimientos')}"></head>
 <body class="d-flex">
   <nav th:replace="~{fragments/plantilla :: menu('transacciones')}"></nav>
 
   <main class="flex-grow-1 p-4">
-    <h2 class="mb-4">Transacciones</h2>
+    <h2 class="mb-4">Movimientos</h2>
     <div th:replace="~{fragments/plantilla :: mensajes}"></div>
 
     <div class="d-flex flex-wrap gap-4 mb-3 align-items-end">
-      <!-- PILA: el botón se desactiva (th:disabled) si la pila está vacía.
-           Al lado dice cuál se va a recuperar (la que está en el tope). -->
+      <!-- el botón se desactiva si no hay nada que recuperar -->
       <form action="/transacciones/deshacer" method="post">
         <button class="btn btn-outline-secondary" th:disabled="${!gestor.puedeDeshacer()}">Deshacer eliminación</button>
         <span class="small text-muted ms-2" th:if="${gestor.puedeDeshacer()}"
@@ -25,8 +22,6 @@
         <span class="small text-muted ms-2" th:unless="${gestor.puedeDeshacer()}">No hay eliminaciones para deshacer.</span>
       </form>
 
-      <!-- ORDENAR: son links normales que agregan ?orden=... a la dirección.
-           Con ?orden=monto el controller usa la burbuja. -->
       <div>
         <span class="small text-muted d-block">Ordenar por</span>
         <a href="/transacciones?orden=recientes" class="btn btn-sm"
@@ -35,23 +30,29 @@
            th:classappend="${orden == 'monto'} ? 'btn-primary' : 'btn-outline-primary'">Monto (menor a mayor)</a>
       </div>
 
-      <!-- BUSCAR: formulario GET, o sea que el monto viaja en la dirección
-           (/transacciones?monto=300) y el controller usa la búsqueda binaria. -->
       <form action="/transacciones" method="get" class="d-flex gap-2 align-items-end">
         <div>
           <span class="small text-muted d-block">Buscar por monto</span>
-          <input name="monto" type="number" step="0.01" min="0" class="form-control form-control-sm" placeholder="Ej. 300" required>
+          <input name="monto" type="number" step="0.01" min="0.01" th:max="${montoMax}" data-dinero
+                 class="form-control form-control-sm" placeholder="Ej. 300" th:value="${montoBuscado}" required>
         </div>
         <button class="btn btn-sm btn-primary">Buscar</button>
+        <a th:if="${montoBuscado != null}" href="/transacciones" class="btn btn-sm btn-outline-secondary">Limpiar</a>
       </form>
     </div>
 
-    <!-- resultado de la búsqueda: azul si la encontró, gris si no -->
+    <!-- resultado de la búsqueda -->
     <div th:if="${montoBuscado != null}" class="alert"
-         th:classappend="${encontrada != null} ? 'alert-info' : 'alert-secondary'">
-      <span th:if="${encontrada != null}"
-            th:text="'Encontrada con búsqueda binaria: ' + ${encontrada.descripcion} + ' (' + ${encontrada.fecha} + ')'"></span>
-      <span th:if="${encontrada == null}" th:text="'No hay ninguna transacción de $' + ${montoBuscado}"></span>
+         th:classappend="${encontradas.length > 0} ? 'alert-info' : 'alert-secondary'">
+      <th:block th:if="${encontradas.length > 0}">
+        <strong th:text="${encontradas.length == 1} ? 'Movimiento encontrado:' : ${encontradas.length} + ' movimientos encontrados:'"></strong>
+        <ul class="mb-0">
+          <li th:each="e : ${encontradas}"
+              th:text="${e.descripcion} + ' (' + ${#temporals.format(e.fecha, 'dd/MM/yyyy')} + ')'"></li>
+        </ul>
+      </th:block>
+      <span th:if="${encontradas.length == 0}"
+            th:text="'No hay ningún movimiento de $' + ${#numbers.formatDecimal(montoBuscado, 1, 'COMMA', 2, 'POINT')} + '.'"></span>
     </div>
 
     <table class="table bg-white align-middle">
@@ -60,7 +61,7 @@
       </thead>
       <tbody>
         <tr th:each="t : ${transacciones}">
-          <td th:text="${t.fecha}"></td>
+          <td th:text="${#temporals.format(t.fecha, 'dd/MM/yyyy')}"></td>
           <td th:text="${t.descripcion}"></td>
           <!-- las transferencias no tienen categoría, por eso el if -->
           <td th:text="${t.categoria != null} ? ${t.categoria.nombre} : 'Transferencia'"></td>
@@ -69,15 +70,22 @@
               th:classappend="${t.tipo == 'ingreso'} ? 'text-success' : (${t.tipo == 'gasto'} ? 'text-danger' : 'text-primary')"
               th:text="(${t.tipo == 'ingreso'} ? '+' : (${t.tipo == 'gasto'} ? '-' : '')) + '$' + ${#numbers.formatDecimal(t.monto, 1, 'COMMA', 2, 'POINT')}"></td>
           <td>
-            <!-- cada fila tiene su propio form con el id escondido -->
-            <form action="/transacciones/eliminar" method="post">
+            <!-- pregunta antes de eliminar -->
+            <form action="/transacciones/eliminar" method="post"
+                  th:data-confirmar="|¿Deseas eliminar el movimiento ${t.descripcion}?|">
               <input type="hidden" name="id" th:value="${t.id}">
               <button class="btn btn-sm btn-outline-danger">Eliminar</button>
             </form>
           </td>
         </tr>
+        <tr th:if="${transacciones.length == 0}">
+          <td colspan="6" class="text-center text-muted py-3">
+            Aún no hay movimientos. <a href="/transacciones/nueva">Registra el primero</a>.
+          </td>
+        </tr>
       </tbody>
     </table>
   </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
 </body>
 </html>

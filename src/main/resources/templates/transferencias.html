@@ -4,8 +4,6 @@
   Pantalla de TRANSFERENCIAS.
   Izquierda: formulario para pasar dinero entre cuentas. Derecha: las que ya se hicieron.
   Los datos los manda TransferenciaController.
-  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
-  reales antes de mandar la página al navegador.
 -->
 <head th:replace="~{fragments/plantilla :: head('Transferencias')}"></head>
 <body class="d-flex">
@@ -17,23 +15,29 @@
 
     <div class="row g-4">
       <div class="col-lg-5">
-        <form action="/transferencias" method="post" class="card p-3">
-          <label class="form-label">Cuenta origen</label>
-          <!-- en el origen mostramos cuánto tiene cada cuenta para saber de dónde sacar -->
-          <select name="idOrigen" class="form-select mb-3">
+        <div th:if="${#lists.size(cuentas) < 2}" class="alert alert-info">
+          Necesitas al menos dos cuentas para hacer una transferencia. <a href="/cuentas">Crear cuenta</a>
+        </div>
+        <form th:unless="${#lists.size(cuentas) < 2}" action="/transferencias" method="post" class="card p-3">
+          <label class="form-label" for="idOrigen">Cuenta origen</label>
+          <select id="idOrigen" name="idOrigen" class="form-select mb-3" required>
             <option th:each="c : ${cuentas}" th:value="${c.id}"
-                    th:text="${c.nombre} + ' ($' + ${#numbers.formatDecimal(gestor.saldoDeCuenta(c), 1, 'COMMA', 2, 'POINT')} + ')'"></option>
+                    th:text="${c.nombre} + ' (disponible $' + ${#numbers.formatDecimal(gestor.saldoDeCuenta(c), 1, 'COMMA', 2, 'POINT')} + ')'"></option>
           </select>
-          <label class="form-label">Cuenta destino</label>
-          <select name="idDestino" class="form-select mb-3">
-            <option th:each="c : ${cuentas}" th:value="${c.id}" th:text="${c.nombre}"></option>
+          <label class="form-label" for="idDestino">Cuenta destino</label>
+          <!-- el destino empieza en la segunda cuenta para que no coincida con el origen -->
+          <select id="idDestino" name="idDestino" class="form-select mb-3" required>
+            <option th:each="c, i : ${cuentas}" th:value="${c.id}" th:text="${c.nombre}"
+                    th:selected="${i.index == 1}"></option>
           </select>
-          <label class="form-label">Descripción</label>
-          <input name="descripcion" class="form-control mb-3" placeholder="Ej. Ahorro del mes" required>
-          <label class="form-label">Monto (MXN)</label>
-          <input name="monto" type="number" min="0.01" step="0.01" class="form-control mb-3" required>
-          <label class="form-label">Fecha</label>
-          <input name="fecha" type="date" class="form-control mb-3" th:value="${hoy}" required>
+          <label class="form-label" for="descripcion">Descripción</label>
+          <input id="descripcion" name="descripcion" class="form-control" placeholder="Ej. Ahorro del mes"
+                 th:minlength="${lim.minTexto}" th:maxlength="${lim.descripcion}" required>
+          <div class="form-text mb-3" th:text="'De ' + ${lim.minTexto} + ' a ' + ${lim.descripcion} + ' caracteres.'"></div>
+          <label class="form-label" for="monto">Monto</label>
+          <input id="monto" name="monto" type="number" min="0.01" th:max="${montoMax}" data-dinero step="0.01" class="form-control mb-3" required>
+          <label class="form-label" for="fecha">Fecha</label>
+          <input id="fecha" name="fecha" type="date" class="form-control mb-3" min="2000-01-01" th:max="${hoy}" th:value="${hoy}" required>
           <button class="btn btn-primary">Transferir</button>
         </form>
       </div>
@@ -45,7 +49,7 @@
           <tbody>
             <!-- recorremos todas pero sólo pintamos las que son transferencia -->
             <tr th:each="t : ${transacciones}" th:if="${t.tipo == 'transferencia'}">
-              <td th:text="${t.fecha}"></td>
+              <td th:text="${#temporals.format(t.fecha, 'dd/MM/yyyy')}"></td>
               <td th:text="${t.descripcion}"></td>
               <td th:text="${t.cuenta.nombre} + ' → ' + ${t.cuentaDestino.nombre}"></td>
               <td class="text-end" th:text="'$' + ${#numbers.formatDecimal(t.monto, 1, 'COMMA', 2, 'POINT')}"></td>
@@ -55,5 +59,6 @@
       </div>
     </div>
   </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
 </body>
 </html>

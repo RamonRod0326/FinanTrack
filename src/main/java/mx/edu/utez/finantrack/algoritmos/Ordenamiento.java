@@ -11,6 +11,9 @@ public class Ordenamiento {
     // Deja el arreglo ordenado de menor a mayor monto.
     // Es static porque no necesita guardar nada, sólo ordena lo que le pasan.
     public static void burbujaPorMonto(Transaccion[] arreglo) {
+        if (arreglo == null) {
+            return;
+        }
         int n = arreglo.length;
 
         // cada vuelta acomoda una transacción en su lugar final

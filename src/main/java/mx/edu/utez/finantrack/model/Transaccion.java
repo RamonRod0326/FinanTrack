@@ -63,9 +63,9 @@ public class Transaccion {
     public Cuenta getCuentaDestino() { return cuentaDestino; }
     public void setCuentaDestino(Cuenta cuentaDestino) { this.cuentaDestino = cuentaDestino; }
 
-    // Para cuando la imprimimos en consola, sale algo como "#3 Despensa $1250.0"
+    // Para cuando la imprimimos en consola, sale algo como "Despensa $1,250.00"
     @Override
     public String toString() {
-        return "#" + id + " " + descripcion + " $" + monto;
+        return descripcion + " $" + String.format("%,.2f", monto);
     }
 }

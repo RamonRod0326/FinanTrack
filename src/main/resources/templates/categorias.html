@@ -2,43 +2,73 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <!--
   Pantalla de CATEGORÍAS.
-  Lista de categorías (predefinidas y las que agregó el usuario) y formulario para agregar.
+  ADMIN: administra las categorías base (las ven todos los usuarios).
+  USUARIO: ve las base y puede agregar, renombrar y borrar las suyas.
   Los datos los manda CategoriaController.
-  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
-  reales antes de mandar la página al navegador.
 -->
 <head th:replace="~{fragments/plantilla :: head('Categorías')}"></head>
 <body class="d-flex">
   <nav th:replace="~{fragments/plantilla :: menu('categorias')}"></nav>
 
   <main class="flex-grow-1 p-4">
-    <h2 class="mb-4">Categorías</h2>
+    <h2 class="mb-4" th:text="${usuarioActual.esAdmin()} ? 'Categorías base' : 'Categorías'"></h2>
     <div th:replace="~{fragments/plantilla :: mensajes}"></div>
 
     <div class="row g-4">
-      <div class="col-lg-6">
-        <table class="table bg-white">
-          <thead><tr><th>Nombre</th><th>Tipo</th></tr></thead>
+      <div class="col-lg-7">
+        <table class="table bg-white align-middle">
+          <thead><tr><th>Nombre</th><th>Tipo</th><th>Origen</th><th></th></tr></thead>
           <tbody>
-            <tr th:each="c : ${categorias}">
-              <td th:text="${c.nombre}"></td>
-              <!-- etiqueta gris o azul según el campo predefinida -->
+            <tr th:each="c : ${categorias}" th:with="editable=${servicio.puedeModificar(c, usuarioActual)}">
               <td>
-                <span th:if="${c.predefinida}" class="badge bg-secondary">Predefinida</span>
-                <span th:unless="${c.predefinida}" class="badge bg-primary">Personalizada</span>
+                <!-- si se puede editar, el nombre es un campito con botón Guardar -->
+                <form th:if="${editable}" action="/categorias/editar" method="post" class="d-flex gap-2">
+                  <input type="hidden" name="id" th:value="${c.id}">
+                  <input name="nombre" class="form-control form-control-sm" th:value="${c.nombre}"
+                         th:minlength="${lim.minTexto}" th:maxlength="${lim.nombreCategoria}" required>
+                  <button class="btn btn-sm btn-outline-primary">Guardar</button>
+                </form>
+                <span th:unless="${editable}" th:text="${c.nombre}"></span>
               </td>
+              <td>
+                <span th:if="${c.tipo == 'ingreso'}" class="badge bg-success">Ingreso</span>
+                <span th:if="${c.tipo == 'gasto'}" class="badge bg-danger">Gasto</span>
+              </td>
+              <td>
+                <span th:if="${c.usuario == null}" class="badge bg-secondary">Base</span>
+                <span th:unless="${c.usuario == null}" class="badge bg-primary">Personalizada</span>
+              </td>
+              <td class="text-end">
+                <form th:if="${editable}" action="/categorias/eliminar" method="post"
+                      th:data-confirmar="|¿Eliminar la categoría ${c.nombre}?|">
+                  <input type="hidden" name="id" th:value="${c.id}">
+                  <button class="btn btn-sm btn-outline-danger">Eliminar</button>
+                </form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(categorias)}">
+              <td colspan="4" class="text-center text-muted py-3">Aún no hay categorías.</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="col-lg-5">
+      <div class="col-lg-4">
         <form action="/categorias" method="post" class="card p-3">
-          <label class="form-label">Nueva categoría</label>
-          <input name="nombre" class="form-control mb-3" placeholder="Ej. Mascotas" required>
+          <label class="form-label" for="nombre"
+                 th:text="${usuarioActual.esAdmin()} ? 'Nueva categoría base' : 'Nueva categoría'"></label>
+          <input id="nombre" name="nombre" class="form-control" placeholder="Ej. Mascotas"
+                 th:minlength="${lim.minTexto}" th:maxlength="${lim.nombreCategoria}" required>
+          <div class="form-text mb-3" th:text="'De ' + ${lim.minTexto} + ' a ' + ${lim.nombreCategoria} + ' caracteres.'"></div>
+          <label class="form-label" for="tipo">Tipo</label>
+          <select id="tipo" name="tipo" class="form-select mb-3">
+            <option value="gasto">Gasto</option>
+            <option value="ingreso">Ingreso</option>
+          </select>
           <button class="btn btn-primary">Agregar</button>
         </form>
       </div>
     </div>
   </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
 </body>
 </html>

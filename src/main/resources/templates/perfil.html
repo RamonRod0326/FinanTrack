@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- Pantalla MI PERFIL: datos personales, moneda y cambio de contraseña. Datos de PerfilController. -->
+<head th:replace="~{fragments/plantilla :: head('Mi perfil')}"></head>
+<body class="d-flex">
+  <nav th:replace="~{fragments/plantilla :: menu('perfil')}"></nav>
+
+  <main class="flex-grow-1 p-4">
+    <h2 class="mb-4">Mi perfil</h2>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <form action="/perfil" method="post" class="card p-3">
+          <h5>Datos personales</h5>
+          <label class="form-label" for="correo">Correo electrónico</label>
+          <input id="correo" class="form-control mb-3" th:value="${usuarioActual.correo}" disabled>
+
+          <label class="form-label" for="nombre">Nombre completo</label>
+          <input id="nombre" name="nombre" class="form-control mb-3" th:value="${usuarioActual.nombreCompleto}" data-solo-letras
+                 th:minlength="${lim.minTexto}" th:maxlength="${lim.nombreCompleto}"
+                 pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Sólo letras y espacios" required>
+
+          <label class="form-label" for="moneda">Moneda principal</label>
+          <select id="moneda" name="moneda" class="form-select mb-3">
+            <option th:each="m : ${monedas}" th:value="${m}" th:text="${m}"
+                    th:selected="${m == usuarioActual.monedaPreferida}"></option>
+          </select>
+
+          <p class="small text-muted"
+             th:text="'Miembro desde el ' + ${#temporals.format(usuarioActual.fechaRegistro, 'dd/MM/yyyy')}"></p>
+          <button class="btn btn-primary">Guardar cambios</button>
+        </form>
+      </div>
+
+      <div class="col-lg-5">
+        <form action="/perfil/contrasena" method="post" class="card p-3">
+          <h5>Cambiar contraseña</h5>
+          <label class="form-label" for="actual">Contraseña actual</label>
+          <input id="actual" name="actual" type="password" class="form-control mb-3" th:maxlength="${lim.maxContrasena}" required>
+
+          <label class="form-label" for="nueva">Contraseña nueva</label>
+          <input id="nueva" name="nueva" type="password" class="form-control"
+                 th:minlength="${lim.minContrasena}" th:maxlength="${lim.maxContrasena}"
+                 pattern="(?=.*[A-Za-z])(?=.*\d)\S+" title="Al menos una letra y un número, sin espacios" required>
+          <div class="form-text mb-3"
+               th:text="'De ' + ${lim.minContrasena} + ' a ' + ${lim.maxContrasena} + ' caracteres, con al menos una letra y un número.'"></div>
+
+          <label class="form-label" for="confirmacion">Confirmar contraseña nueva</label>
+          <input id="confirmacion" name="confirmacion" type="password" class="form-control mb-3"
+                 th:maxlength="${lim.maxContrasena}" required>
+          <button class="btn btn-outline-primary">Cambiar contraseña</button>
+        </form>
+      </div>
+    </div>
+  </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
+</body>
+</html>

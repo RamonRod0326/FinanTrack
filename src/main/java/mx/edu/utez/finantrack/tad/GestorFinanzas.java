@@ -5,7 +5,6 @@ import mx.edu.utez.finantrack.algoritmos.Ordenamiento;
 import mx.edu.utez.finantrack.estructuras.Cola;
 import mx.edu.utez.finantrack.estructuras.ListaEnlazada;
 import mx.edu.utez.finantrack.estructuras.Nodo;
-import mx.edu.utez.finantrack.estructuras.NodoAlerta;
 import mx.edu.utez.finantrack.estructuras.Pila;
 import mx.edu.utez.finantrack.model.Cuenta;
 import mx.edu.utez.finantrack.model.Transaccion;
@@ -30,6 +29,11 @@ public class GestorFinanzas {
     // Agrega una transacción al historial (siempre al inicio)
     public void agregar(Transaccion transaccion) {
         transacciones.insertarAlInicio(transaccion);
+    }
+
+    // Busca una transacción del historial por su id (null si no está)
+    public Transaccion buscarPorId(long id) {
+        return transacciones.buscar(id);
     }
 
     // Saca la transacción de la lista y la avienta a la pila.
@@ -96,7 +100,8 @@ public class GestorFinanzas {
         while (actual != null) {
             Transaccion t = actual.dato;
             boolean mismoMes = t.getFecha().getMonth() == hoy.getMonth() && t.getFecha().getYear() == hoy.getYear();
-            if (t.getTipo().equals("gasto") && mismoMes && t.getCategoria().getId().equals(idCategoria)) {
+            boolean esLaCategoria = t.getCategoria() != null && t.getCategoria().getId().equals(idCategoria);
+            if (t.getTipo().equals("gasto") && mismoMes && esLaCategoria) {
                 total = total + t.getMonto();
             }
             actual = actual.siguiente;
@@ -129,15 +134,30 @@ public class GestorFinanzas {
         return arreglo;
     }
 
-    // Busca una transacción por su monto exacto.
-    // Primero ordena (la binaria lo necesita) y luego busca. Si no hay, regresa null.
-    public Transaccion buscarPorMonto(double monto) {
+    // Busca las transacciones con ese monto exacto.
+    // Primero ordena (la binaria lo necesita) y luego busca. La binaria encuentra UNA;
+    // como el arreglo está ordenado, las demás con el mismo monto quedan juntas,
+    // así que nos movemos a la izquierda y a la derecha para juntarlas todas.
+    // Si no hay ninguna regresa un arreglo vacío.
+    public Transaccion[] buscarPorMonto(double monto) {
         Transaccion[] ordenado = ordenadasPorMonto();
         int posicion = BusquedaBinaria.buscarPorMonto(ordenado, monto);
         if (posicion == -1) {
-            return null;
+            return new Transaccion[0];
         }
-        return ordenado[posicion];
+        int desde = posicion;
+        while (desde > 0 && ordenado[desde - 1].getMonto() == monto) {
+            desde--;
+        }
+        int hasta = posicion;
+        while (hasta < ordenado.length - 1 && ordenado[hasta + 1].getMonto() == monto) {
+            hasta++;
+        }
+        Transaccion[] encontradas = new Transaccion[hasta - desde + 1];
+        for (int i = desde; i <= hasta; i++) {
+            encontradas[i - desde] = ordenado[i];
+        }
+        return encontradas;
     }
 
     // ================= Pila (deshacer) =================
@@ -161,28 +181,27 @@ public class GestorFinanzas {
         return eliminadas.getTope().dato;
     }
 
-    // La pila en arreglo, del tope hacia abajo, para dibujarla en Estructuras
-    public Transaccion[] pilaEnArreglo() {
-        Transaccion[] arreglo = new Transaccion[eliminadas.getTamano()];
-        Nodo actual = eliminadas.getTope();
-        int i = 0;
-        while (actual != null) {
-            arreglo[i] = actual.dato;
-            i++;
-            actual = actual.siguiente;
-        }
-        return arreglo;
-    }
-
     // ================= Cola (alertas) =================
 
-    public void agregarAlerta(String mensaje) {
+    // Encola la alerta sólo si no hay otra pendiente que empiece igual
+    // (así no se repite el mismo aviso cada vez que se registra un gasto).
+    // Regresa true si sí la encoló.
+    public boolean agregarAlerta(String inicio, String mensaje) {
+        if (alertas.contiene(inicio)) {
+            return false;
+        }
         alertas.encolar(mensaje);
+        return true;
     }
 
     // La alerta que se muestra en el Inicio (la que va al frente)
     public String verAlerta() {
         return alertas.verFrente();
+    }
+
+    // La alerta que se acaba de generar (la del fin de la cola)
+    public String verUltimaAlerta() {
+        return alertas.verFin();
     }
 
     // Cuando le dan "Marcar como vista" se saca de la cola
@@ -192,18 +211,5 @@ public class GestorFinanzas {
 
     public int totalAlertas() {
         return alertas.getTamano();
-    }
-
-    // La cola en arreglo, del frente al fin, para dibujarla en Estructuras
-    public String[] colaEnArreglo() {
-        String[] arreglo = new String[alertas.getTamano()];
-        NodoAlerta actual = alertas.getFrente();
-        int i = 0;
-        while (actual != null) {
-            arreglo[i] = actual.mensaje;
-            i++;
-            actual = actual.siguiente;
-        }
-        return arreglo;
     }
 }

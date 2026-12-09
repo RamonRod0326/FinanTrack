@@ -25,6 +25,13 @@ public class Cuenta {
     @Column(name = "saldo_inicial", nullable = false)
     private double saldoInicial;
 
+    // Dueño del registro: cada usuario sólo ve lo suyo.
+    // Se deja nullable en la tabla para que "update" pueda agregar la columna
+    // a una base que ya tenía datos; DatosIniciales le asigna dueño a esos registros.
+    @ManyToOne
+    @JoinColumn(name = "id_usuario")
+    private Usuario usuario;
+
     // getters y setters: JPA y Thymeleaf los usan para leer y llenar los campos
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
@@ -33,4 +40,6 @@ public class Cuenta {
     public void setTipo(String tipo) { this.tipo = tipo; }
     public double getSaldoInicial() { return saldoInicial; }
     public void setSaldoInicial(double saldoInicial) { this.saldoInicial = saldoInicial; }
+    public Usuario getUsuario() { return usuario; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 }

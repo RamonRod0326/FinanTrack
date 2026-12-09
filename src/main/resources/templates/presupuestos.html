@@ -4,8 +4,6 @@
   Pantalla de PRESUPUESTOS.
   Cuánto llevas gastado este mes de cada presupuesto, con barrita de color.
   Los datos los manda PresupuestoController.
-  Todo lo que dice th:... es de Thymeleaf: Spring lo cambia por los datos
-  reales antes de mandar la página al navegador.
 -->
 <head th:replace="~{fragments/plantilla :: head('Presupuestos')}"></head>
 <body class="d-flex">
@@ -16,40 +14,54 @@
     <div th:replace="~{fragments/plantilla :: mensajes}"></div>
 
     <table class="table bg-white align-middle">
-      <thead><tr><th>Categoría</th><th class="text-end">Gastado</th><th class="text-end">Límite</th><th style="width: 35%">Avance</th></tr></thead>
+      <thead><tr><th>Categoría</th><th class="text-end">Gastado</th><th class="text-end">Límite</th><th style="width: 35%">Avance</th><th></th></tr></thead>
       <tbody>
-        <!-- th:with crea variables para esta fila: lo gastado (lo calcula el TAD)
-             y el porcentaje. Así no repetimos la cuenta en cada celda. -->
+        <!-- th:with crea variables para esta fila. Si el límite fuera 0 el porcentaje queda en 0
+             para no dividir entre cero. -->
         <tr th:each="p : ${presupuestos}"
-            th:with="gastado=${gestor.gastoDelMes(p.categoria.id)}, porcentaje=${gastado * 100 / p.montoLimite}">
+            th:with="gastado=${gestor.gastoDelMes(p.categoria.id)}, porcentaje=${p.montoLimite > 0 ? gastado * 100 / p.montoLimite : 0}">
           <td th:text="${p.categoria.nombre}"></td>
           <td class="text-end" th:text="'$' + ${#numbers.formatDecimal(gastado, 1, 'COMMA', 2, 'POINT')}"></td>
           <td class="text-end" th:text="'$' + ${#numbers.formatDecimal(p.montoLimite, 1, 'COMMA', 2, 'POINT')}"></td>
           <td>
+            <!-- verde normal, amarillo desde 80 %, rojo desde 100 %.
+                 El porcentaje nunca pasa de 100: si se gastó de más,
+                 abajo se dice cuánto se pasó del límite. -->
             <div class="progress" role="progressbar">
-              <!-- verde normal, amarillo desde 80 %, rojo desde 100 %.
-                   El ancho se topa en 100 para que no se salga de la barra -->
               <div class="progress-bar"
-                   th:classappend="${porcentaje >= 100} ? 'bg-danger' : (${porcentaje >= 80} ? 'bg-warning' : 'bg-success')"
+                   th:classappend="${gastado >= p.montoLimite} ? 'bg-danger' : (${porcentaje >= 80} ? 'bg-warning' : 'bg-success')"
                    th:style="'width: ' + ${porcentaje > 100 ? 100 : porcentaje} + '%'"
-                   th:text="${#numbers.formatDecimal(porcentaje, 1, 0)} + ' %'"></div>
+                   th:text="${#numbers.formatDecimal(porcentaje > 100 ? 100 : porcentaje, 1, 0)} + ' %'"></div>
             </div>
+            <div th:if="${gastado > p.montoLimite}" class="small text-danger mt-1"
+                 th:text="'Te pasaste por $' + ${#numbers.formatDecimal(gastado - p.montoLimite, 1, 'COMMA', 2, 'POINT')}"></div>
           </td>
+          <td class="text-end">
+            <form action="/presupuestos/eliminar" method="post"
+                  th:data-confirmar="|¿Eliminar el presupuesto de ${p.categoria.nombre}?|">
+              <input type="hidden" name="id" th:value="${p.id}">
+              <button class="btn btn-sm btn-outline-danger">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(presupuestos)}">
+          <td colspan="5" class="text-center text-muted py-3">Aún no tienes presupuestos. Define uno abajo.</td>
         </tr>
       </tbody>
     </table>
 
     <h5 class="mt-4">Definir presupuesto</h5>
     <form action="/presupuestos" method="post" class="card p-3" style="max-width: 420px">
-      <label class="form-label">Categoría</label>
-      <select name="idCategoria" class="form-select mb-3">
+      <label class="form-label" for="idCategoria">Categoría de gasto</label>
+      <select id="idCategoria" name="idCategoria" class="form-select mb-3" required>
         <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"></option>
       </select>
-      <label class="form-label">Límite mensual (MXN)</label>
-      <input name="limite" type="number" min="0.01" step="0.01" class="form-control mb-1" required>
-      <div class="form-text mb-3">Si la categoría ya tiene presupuesto, se cambia el límite.</div>
+      <label class="form-label" for="limite">Límite mensual</label>
+      <input id="limite" name="limite" type="number" min="0.01" th:max="${montoMax}" data-dinero step="0.01" class="form-control mb-1" required>
+      <div class="form-text mb-3">Si la categoría ya tiene presupuesto, se actualiza el límite. Te avisaremos al llegar al 80 % y al 100 %.</div>
       <button class="btn btn-primary">Guardar</button>
     </form>
   </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
 </body>
 </html>

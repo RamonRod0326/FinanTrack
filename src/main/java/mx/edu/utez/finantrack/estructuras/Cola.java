@@ -56,6 +56,27 @@ public class Cola {
         return mensaje;
     }
 
+    // La última que llegó (la del fin), para avisar en el momento en que se genera
+    public String verFin() {
+        if (estaVacia()) {
+            return null;
+        }
+        return fin.mensaje;
+    }
+
+    // ¿Ya hay en la fila una alerta que empiece con este texto?
+    // Sirve para no encolar el mismo aviso varias veces.
+    public boolean contiene(String inicio) {
+        NodoAlerta actual = frente;
+        while (actual != null) {
+            if (actual.mensaje.startsWith(inicio)) {
+                return true;
+            }
+            actual = actual.siguiente;
+        }
+        return false;
+    }
+
     // Para ver cuál sigue sin sacarla (lo usa el Inicio para mostrarla)
     public String verFrente() {
         if (estaVacia()) {

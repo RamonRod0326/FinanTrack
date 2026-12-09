@@ -2,7 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <!--
   Pedazos que se repiten en todas las páginas (el <head>, el menú y los mensajes).
-  Así si cambiamos el menú, lo cambiamos sólo aquí y no en 9 archivos.
+  Así si cambiamos el menú, lo cambiamos sólo aquí.
   Cada página los "jala" con th:replace="~{fragments/plantilla :: nombre}".
 -->
 
@@ -11,33 +11,181 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title th:text="${titulo} + ' | FinanTrack'">FinanTrack</title>
-  <!-- Bootstrap viene en el pom como dependencia, por eso funciona sin internet -->
   <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/estilos.css">
 </head>
 
 <body>
-  <!-- Menú de la izquierda. Le pasamos "activo" con el nombre de la página
-       en la que estamos, y th:classappend le pone la clase "activo" a ese link
-       para que se vea pintado de azul. -->
-  <nav th:fragment="menu(activo)" class="menu p-3 flex-shrink-0">
+  <!-- Menú de la izquierda. Cambia según el rol:
+       el ADMIN ve su panel y las categorías base; el USUARIO ve sus finanzas. -->
+  <nav th:fragment="menu(activo)" class="menu p-3 flex-shrink-0 d-flex flex-column">
     <h4 class="text-white mb-3">FinanTrack</h4>
-    <a href="/dashboard"           th:classappend="${activo == 'dashboard'} ? 'activo'">Inicio</a>
-    <a href="/cuentas"             th:classappend="${activo == 'cuentas'} ? 'activo'">Cuentas</a>
-    <a href="/transacciones"       th:classappend="${activo == 'transacciones'} ? 'activo'">Transacciones</a>
-    <a href="/transacciones/nueva" th:classappend="${activo == 'nueva'} ? 'activo'">Nuevo ingreso / gasto</a>
-    <a href="/transferencias"      th:classappend="${activo == 'transferencias'} ? 'activo'">Transferencias</a>
-    <a href="/categorias"          th:classappend="${activo == 'categorias'} ? 'activo'">Categorías</a>
-    <a href="/presupuestos"        th:classappend="${activo == 'presupuestos'} ? 'activo'">Presupuestos</a>
-    <a href="/metas"               th:classappend="${activo == 'metas'} ? 'activo'">Metas de ahorro</a>
-    <a href="/estructuras"         th:classappend="${activo == 'estructuras'} ? 'activo'">Estructuras de datos</a>
+
+    <th:block th:if="${usuarioActual != null and usuarioActual.esAdmin()}">
+      <a href="/admin"      th:classappend="${activo == 'admin'} ? 'activo'">Panel de administración</a>
+      <a href="/categorias" th:classappend="${activo == 'categorias'} ? 'activo'">Categorías base</a>
+    </th:block>
+
+    <th:block th:unless="${usuarioActual != null and usuarioActual.esAdmin()}">
+      <a href="/dashboard" class="d-flex justify-content-between align-items-center"
+         th:classappend="${activo == 'dashboard'} ? 'activo'">
+        <span>Inicio</span>
+        <!-- numerito rojo con las alertas de presupuesto pendientes -->
+        <span th:if="${alertasPendientes != null and alertasPendientes > 0}"
+              class="badge rounded-pill bg-danger" th:text="${alertasPendientes}"
+              title="Alertas de presupuesto pendientes"></span>
+      </a>
+      <a href="/cuentas"             th:classappend="${activo == 'cuentas'} ? 'activo'">Cuentas</a>
+      <a href="/transacciones"       th:classappend="${activo == 'transacciones'} ? 'activo'">Movimientos</a>
+      <a href="/transacciones/nueva" th:classappend="${activo == 'nueva'} ? 'activo'">Nuevo ingreso / gasto</a>
+      <a href="/transferencias"      th:classappend="${activo == 'transferencias'} ? 'activo'">Transferencias</a>
+      <a href="/categorias"          th:classappend="${activo == 'categorias'} ? 'activo'">Categorías</a>
+      <a href="/presupuestos"        th:classappend="${activo == 'presupuestos'} ? 'activo'">Presupuestos</a>
+      <a href="/metas"               th:classappend="${activo == 'metas'} ? 'activo'">Metas de ahorro</a>
+    </th:block>
+
+    <a href="/perfil" th:classappend="${activo == 'perfil'} ? 'activo'">Mi perfil</a>
+
+    <!-- quién está conectado y botón para salir -->
+    <div class="mt-auto pt-3 border-top border-secondary" th:if="${usuarioActual != null}">
+      <div class="text-white small fw-semibold text-truncate" th:text="${usuarioActual.nombreCompleto}"></div>
+      <div class="small mb-2" style="color:#9fb0d0"
+           th:text="${usuarioActual.esAdmin()} ? 'Administrador' : 'Usuario'"></div>
+      <form action="/logout" method="post">
+        <button class="btn btn-sm btn-outline-light w-100">Cerrar sesión</button>
+      </form>
+    </div>
   </nav>
 
-  <!-- Mensajes verde (mensaje) o rojo (error). Los mandan los controllers con
-       addFlashAttribute. th:if hace que sólo se muestren si existen. -->
+  <!-- Mensajes: verde (mensaje), amarillo (aviso de presupuesto) o rojo (error).
+       Los mandan los controllers con addFlashAttribute. Se pueden cerrar con la X. -->
   <div th:fragment="mensajes">
-    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
-    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show" role="alert">
+      <span th:text="${mensaje}"></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+    <div th:if="${aviso}" class="alert alert-warning alert-dismissible fade show" role="alert">
+      <strong>Alerta de presupuesto:</strong> <span th:text="${aviso}"></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+      <span th:text="${error}"></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
   </div>
+
+  <!-- JavaScript de Bootstrap (para que funcione la X de los mensajes)
+       y la ventanita de confirmación: cualquier <form data-confirmar="..."> pregunta antes de enviarse -->
+  <th:block th:fragment="scripts">
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <!-- la moneda del usuario, para los textos de los campos de dinero -->
+    <script th:inline="javascript">
+      var MONEDA = /*[[${usuarioActual != null ? usuarioActual.monedaPreferida : 'MXN'}]]*/ 'MXN';
+    </script>
+    <script>
+      // Campos con data-solo-letras: si escriben o pegan números o símbolos, se borran al instante
+      document.querySelectorAll('input[data-solo-letras]').forEach(function (campo) {
+        campo.addEventListener('input', function () {
+          var limpio = campo.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, '');
+          if (limpio !== campo.value) {
+            campo.value = limpio;
+          }
+        });
+      });
+
+      document.querySelectorAll('form[data-confirmar]').forEach(function (form) {
+        form.addEventListener('submit', function (evento) {
+          if (!confirm(form.dataset.confirmar)) {
+            evento.preventDefault();
+          }
+        });
+      });
+
+      // Campos de dinero (data-dinero): no dejan escribir más del máximo de la moneda,
+      // ni más de 2 decimales, ni la "e" o los signos + y - que acepta un input number.
+      function formatoDinero(n) {
+        return '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + MONEDA;
+      }
+      document.querySelectorAll('input[data-dinero]').forEach(function (campo) {
+        var maximo = parseFloat(campo.max);
+        var ultimoValido = campo.value;
+
+        // texto de ayuda debajo del campo: "Máximo $1,000,000.00 MXN"
+        var ayuda = null;
+        if (!campo.classList.contains('form-control-sm')) {
+          ayuda = document.createElement('div');
+          ayuda.className = 'form-text mb-3';
+          ayuda.textContent = 'Máximo ' + formatoDinero(maximo) + '.';
+          campo.classList.remove('mb-3', 'mb-1');
+          campo.insertAdjacentElement('afterend', ayuda);
+        }
+
+        campo.addEventListener('keydown', function (evento) {
+          if (['e', 'E', '+', '-'].indexOf(evento.key) !== -1) {
+            evento.preventDefault();
+          }
+        });
+
+        campo.addEventListener('input', function () {
+          // si pegaron algo que no es número (ej. "e-5"), regresamos a lo último que estaba bien
+          if (campo.validity.badInput) {
+            campo.value = ultimoValido;
+            return;
+          }
+          var valor = campo.value;
+          // más de 2 decimales: cortamos los que sobran
+          var punto = valor.indexOf('.');
+          if (punto !== -1 && valor.length - punto - 1 > 2) {
+            valor = valor.slice(0, punto + 3);
+            campo.value = valor;
+          }
+          // se pasó del máximo: regresamos a lo último que estaba bien y avisamos en rojo
+          if (valor !== '' && parseFloat(valor) > maximo) {
+            campo.value = ultimoValido;
+            if (ayuda) {
+              ayuda.textContent = 'No puedes pasar de ' + formatoDinero(maximo) + '.';
+              ayuda.classList.add('text-danger');
+            }
+            return;
+          }
+          if (ayuda) {
+            ayuda.textContent = 'Máximo ' + formatoDinero(maximo) + '.';
+            ayuda.classList.remove('text-danger');
+          }
+          ultimoValido = campo.value;
+        });
+      });
+
+      // Mensajes del navegador en español (por defecto salen en inglés)
+      document.querySelectorAll('input, select').forEach(function (campo) {
+        campo.addEventListener('invalid', function () {
+          var v = campo.validity;
+          var mensaje = '';
+          if (v.valueMissing) {
+            mensaje = 'Este campo es obligatorio.';
+          } else if (v.rangeUnderflow) {
+            mensaje = campo.type === 'date' ? 'La fecha es demasiado antigua.' : 'El valor mínimo es ' + campo.min + '.';
+          } else if (v.rangeOverflow) {
+            mensaje = campo.type === 'date' ? 'La fecha no puede ser posterior a hoy.'
+                    : 'El valor máximo es ' + (campo.hasAttribute('data-dinero') ? formatoDinero(campo.max) : campo.max) + '.';
+          } else if (v.stepMismatch) {
+            mensaje = 'Sólo se permiten 2 decimales.';
+          } else if (v.badInput) {
+            mensaje = 'Escribe un número válido.';
+          } else if (v.tooShort) {
+            mensaje = 'Debe tener al menos ' + campo.minLength + ' caracteres.';
+          } else if (v.typeMismatch && campo.type === 'email') {
+            mensaje = 'Escribe un correo válido (ej. nombre@correo.com).';
+          } else if (v.patternMismatch) {
+            mensaje = campo.title || 'El formato no es válido.';
+          }
+          campo.setCustomValidity(mensaje);
+        });
+        // en cuanto corrige, quitamos el mensaje para que lo vuelva a revisar
+        campo.addEventListener('input', function () { campo.setCustomValidity(''); });
+        campo.addEventListener('change', function () { campo.setCustomValidity(''); });
+      });
+    </script>
+  </th:block>
 </body>
 </html>

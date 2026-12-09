@@ -1,9 +1,15 @@
 package mx.edu.utez.finantrack.repository;
 
 import mx.edu.utez.finantrack.model.MetaAhorro;
+import mx.edu.utez.finantrack.model.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-// Consultas de la tabla metas_ahorro.
-// No le agregamos nada porque con findAll, findById y save nos alcanza.
+import java.util.List;
+
+// Consultas de la tabla metas_ahorro
 public interface MetaAhorroRepository extends JpaRepository<MetaAhorro, Long> {
+
+    List<MetaAhorro> findByUsuarioOrderByNombre(Usuario usuario);
+
+    List<MetaAhorro> findByUsuarioIsNull();
 }

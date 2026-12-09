@@ -12,6 +12,9 @@ public class BusquedaBinaria {
 
     // Regresa la posición donde encontró el monto, o -1 si no está
     public static int buscarPorMonto(Transaccion[] ordenado, double monto) {
+        if (ordenado == null) {
+            return -1;
+        }
         int inicio = 0;
         int fin = ordenado.length - 1;
 

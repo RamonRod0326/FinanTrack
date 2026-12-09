@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- Página amigable para cualquier error (Spring Boot la usa en lugar de la pantalla blanca). -->
+<head th:replace="~{fragments/plantilla :: head('Algo salió mal')}"></head>
+<body class="acceso">
+  <main class="card p-4 shadow-sm text-center" style="max-width: 440px">
+    <h3 class="mb-2" th:text="${status == 404} ? 'Página no encontrada' : 'Algo salió mal'">Algo salió mal</h3>
+    <p class="text-muted" th:if="${status == 404}">La página que buscas no existe.</p>
+    <p class="text-muted" th:unless="${status == 404}">Ocurrió un problema al procesar tu solicitud. Intenta de nuevo.</p>
+    <a href="/dashboard" class="btn btn-primary">Volver al inicio</a>
+  </main>
+</body>
+</html>

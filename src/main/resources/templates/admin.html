@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- PANEL DEL ADMINISTRADOR: resumen del sistema y administración de usuarios y roles.
+     Datos de AdminController. -->
+<head th:replace="~{fragments/plantilla :: head('Administración')}"></head>
+<body class="d-flex">
+  <nav th:replace="~{fragments/plantilla :: menu('admin')}"></nav>
+
+  <main class="flex-grow-1 p-4">
+    <h2 class="mb-4">Panel de administración</h2>
+    <div th:replace="~{fragments/plantilla :: mensajes}"></div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><div class="card p-3">
+        <span class="text-muted">Estado del sistema</span>
+        <strong class="fs-4 text-success">En línea</strong>
+      </div></div>
+      <div class="col-md-3"><div class="card p-3">
+        <span class="text-muted">Usuarios</span>
+        <strong class="fs-4" th:text="${totalUsuarios}"></strong>
+      </div></div>
+      <div class="col-md-3"><div class="card p-3">
+        <span class="text-muted">Administradores</span>
+        <strong class="fs-4" th:text="${totalAdmins}"></strong>
+      </div></div>
+      <div class="col-md-3"><div class="card p-3">
+        <span class="text-muted">Categorías base</span>
+        <strong class="fs-4" th:text="${totalCategorias}"></strong>
+      </div></div>
+    </div>
+
+    <h5>Usuarios registrados</h5>
+    <table class="table bg-white align-middle">
+      <thead>
+        <tr><th>Nombre</th><th>Correo</th><th>Registro</th><th>Moneda</th><th>Rol</th><th>Estado</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="u : ${usuarios}">
+          <td th:text="${u.nombreCompleto}"></td>
+          <td th:text="${u.correo}"></td>
+          <td th:text="${#temporals.format(u.fechaRegistro, 'dd/MM/yyyy')}"></td>
+          <td th:text="${u.monedaPreferida}"></td>
+          <td>
+            <span th:if="${u.esAdmin()}" class="badge bg-dark">Administrador</span>
+            <span th:unless="${u.esAdmin()}" class="badge bg-primary">Usuario</span>
+          </td>
+          <td>
+            <span th:if="${u.activo}" class="badge bg-success">Activo</span>
+            <span th:unless="${u.activo}" class="badge bg-secondary">Desactivado</span>
+          </td>
+          <td class="text-end">
+            <!-- a uno mismo no se le pueden cambiar rol ni estado -->
+            <th:block th:if="${u.id != usuarioActual.id}">
+              <form action="/admin/usuarios/rol" method="post" class="d-inline"
+                    th:data-confirmar="|¿Cambiar el rol de ${u.nombreCompleto}?|">
+                <input type="hidden" name="id" th:value="${u.id}">
+                <button class="btn btn-sm btn-outline-dark"
+                        th:text="${u.esAdmin()} ? 'Hacer usuario' : 'Hacer admin'"></button>
+              </form>
+              <form action="/admin/usuarios/activo" method="post" class="d-inline"
+                    th:data-confirmar="${u.activo} ? |¿Desactivar a ${u.nombreCompleto}? Ya no podrá iniciar sesión.| : |¿Activar a ${u.nombreCompleto}?|">
+                <input type="hidden" name="id" th:value="${u.id}">
+                <button class="btn btn-sm"
+                        th:classappend="${u.activo} ? 'btn-outline-danger' : 'btn-outline-success'"
+                        th:text="${u.activo} ? 'Desactivar' : 'Activar'"></button>
+              </form>
+            </th:block>
+            <span th:if="${u.id == usuarioActual.id}" class="small text-muted">(tú)</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+  <th:block th:replace="~{fragments/plantilla :: scripts}"></th:block>
+</body>
+</html>
